@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UX Roast Relay</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; margin: 0; background: #0b1020; color: #eef2ff; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 3rem; margin-bottom: 8px; }
+    .sub { color: #b7c0ff; margin-bottom: 24px; }
+    .card { background: #121934; border: 1px solid #243066; border-radius: 18px; padding: 20px; margin: 16px 0; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+    input, textarea, button { width: 100%; border-radius: 12px; border: 1px solid #334155; padding: 14px; background: #0f172a; color: white; box-sizing: border-box; }
+    textarea { min-height: 110px; resize: vertical; }
+    button { background: linear-gradient(135deg,#8b5cf6,#ec4899); border: 0; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .grid { display: grid; gap: 14px; }
+    .pill { display:inline-block; padding:6px 10px; border-radius:999px; background:#1e293b; color:#cbd5e1; margin-right:8px; margin-bottom:8px; }
+    #out { line-height: 1.6; }
+    a { color: #93c5fd; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>UX Roast Relay</h1>
+    <p class="sub">Paste a product URL. Get an AI teardown that's funny enough to remember and specific enough to ship.</p>
+    <div class="card">
+      <div class="grid">
+        <input id="url" placeholder="https://your-product.com" />
+        <textarea id="notes" placeholder="Optional: who's the user, what's underperforming, what are you worried about?"></textarea>
+        <button id="go">Roast this site</button>
+      </div>
+      <div style="margin-top:14px">
+        <span class="pill">AI-first</span>
+        <span class="pill">Landing page critique</span>
+        <span class="pill">Markdown report</span>
+      </div>
+    </div>
+    <div class="card">
+      <div id="status">Ready.</div>
+      <div id="out"></div>
+    </div>
+  </div>
+  <script>
+    const go = document.getElementById('go');
+    const out = document.getElementById('out');
+    const status = document.getElementById('status');
+    go.onclick = async () => {
+      const url = document.getElementById('url').value.trim();
+      const notes = document.getElementById('notes').value.trim();
+      if (!url) return alert('Paste a URL first.');
+      go.disabled = true; status.textContent = 'Generating roast...'; out.innerHTML='';
+      try {
+        const r = await fetch('/api/roast', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url, notes}) });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Request failed');
+        status.textContent = `Done with ${data.model}`;
+        out.innerHTML = marked.parse(data.markdown);
+      } catch (e) {
+        status.textContent = 'Failed';
+        out.innerHTML = `<pre>${e.message}</pre>`;
+      } finally { go.disabled = false; }
+    };
+  </script>
+</body>
+</html>
